@@ -1,0 +1,21 @@
+from fastapi import FastAPI
+
+from app.core.config import get_settings
+from app.core.exception_handlers import register_exception_handlers
+from app.core.logging import setup_logging
+
+settings = get_settings()
+setup_logging()
+
+app = FastAPI(
+    title="FinCore",
+    version="0.1.0",
+    debug=settings.debug,
+)
+
+register_exception_handlers(app)
+
+
+@app.get("/health", tags=["Health"])
+def health() -> dict[str, str]:
+    return {"status": "ok"}
