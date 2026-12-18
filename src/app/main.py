@@ -5,6 +5,7 @@ from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import setup_logging
 from app.users.router import router as users_router
 from app.assignments.router import manager_router, router as assignments_router
+from app.accounts.router import router as accounts_router
 
 settings = get_settings()
 setup_logging()
@@ -19,6 +20,7 @@ register_exception_handlers(app)
 app.include_router(users_router)
 app.include_router(assignments_router)
 app.include_router(manager_router)
+app.include_router(accounts_router)
 
 
 @app.get("/health", tags=["Health"])
