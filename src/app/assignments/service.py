@@ -41,3 +41,6 @@ class AssignmentService(ABC):
     def update_my_client(
         self, manager_id: int, client_id: int, data: UserUpdate
     ) -> UserResponse: ...
+
+    @abstractmethod
+    def get_client_ids(self, manager_id: int) -> list[int]: ...

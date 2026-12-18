@@ -96,3 +96,6 @@ class AssignmentServiceImpl(AssignmentService):
     ) -> UserResponse:
         self._ensure_assigned(manager_id, client_id)
         return self._users.update_user(client_id, data)
+
+    def get_client_ids(self, manager_id: int) -> list[int]:
+        return self._repo.list_client_ids(manager_id)
