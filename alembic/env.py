@@ -8,6 +8,7 @@ from app.core.config import get_settings
 from app.core.database import Base
 
 from app.users import models as users_models  # noqa: F401
+from app.assignments import models as assignments_models  # noqa: F401
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

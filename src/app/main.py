@@ -4,6 +4,7 @@ from app.core.config import get_settings
 from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import setup_logging
 from app.users.router import router as users_router
+from app.assignments.router import manager_router, router as assignments_router
 
 settings = get_settings()
 setup_logging()
@@ -16,6 +17,8 @@ app = FastAPI(
 
 register_exception_handlers(app)
 app.include_router(users_router)
+app.include_router(assignments_router)
+app.include_router(manager_router)
 
 
 @app.get("/health", tags=["Health"])
