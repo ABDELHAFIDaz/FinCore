@@ -23,6 +23,7 @@ class UserService(ABC):
         sort_by: str,
         order: Literal["asc", "desc"],
         params: PaginationParams,
+        ids: list[int] | None = None,
     ) -> Page[UserResponse]: ...
 
     @abstractmethod

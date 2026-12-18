@@ -44,8 +44,11 @@ class UserRepository:
         sort_by: str,
         order: Literal["asc", "desc"],
         params: PaginationParams,
+        ids: list[int] | None = None,
     ) -> tuple[list[User], int]:
         stmt = select(User)
+        if ids is not None:
+            stmt = stmt.where(User.id.in_(ids))
         if keyword:
             pattern = f"%{keyword}%"
             stmt = stmt.where(

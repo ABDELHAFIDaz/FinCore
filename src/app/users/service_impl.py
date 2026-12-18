@@ -57,6 +57,7 @@ class UserServiceImpl(UserService):
         sort_by: str,
         order: Literal["asc", "desc"],
         params: PaginationParams,
+        ids: list[int] | None = None,
     ) -> Page[UserResponse]:
         users, total = self._repo.search(
             keyword=keyword,
@@ -65,6 +66,7 @@ class UserServiceImpl(UserService):
             sort_by=sort_by,
             order=order,
             params=params,
+            ids=ids,
         )
         return Page.create([to_response(u) for u in users], total, params)
 
