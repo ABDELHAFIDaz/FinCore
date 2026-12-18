@@ -37,7 +37,13 @@ class AccountRepository:
 
     def lock_by_ids(self, ids: list[int]) -> list[Account]:
         """SELECT ... FOR UPDATE in a fixed order (by id) to avoid deadlocks."""
-        stmt = select(Account).where(Account.id.in_(ids)).order_by(Account.id).with_for_update()
+        stmt = (
+            select(Account)
+            .where(Account.id.in_(ids))
+            .order_by(Account.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
         return list(self.db.scalars(stmt).all())
 
     def commit(self) -> None:
@@ -78,3 +84,7 @@ class AccountRepository:
         stmt = stmt.order_by(column.desc() if order == "desc" else column.asc(), Account.id)
         stmt = stmt.offset(params.offset).limit(params.size)
         return list(self.db.scalars(stmt).all()), total
+
+    def list_ids_by_owners(self, owner_ids: list[int]) -> list[int]:
+        stmt = select(Account.id).where(Account.user_id.in_(owner_ids))
+        return list(self.db.scalars(stmt).all())

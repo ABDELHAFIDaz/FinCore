@@ -145,3 +145,12 @@ class AccountServiceImpl(AccountService):
         account.balance = new_balance
         self._repo.db.flush()  # no commit: the transactions service commits once
         return to_response(account)
+
+    def get_visible_account_ids(self, current_user: UserResponse) -> list[int] | None:
+        if current_user.role == RoleName.ADMIN:
+            return None
+        if current_user.role == RoleName.CLIENT:
+            owner_ids = [current_user.id]
+        else:
+            owner_ids = self._assignments.get_client_ids(current_user.id)
+        return self._repo.list_ids_by_owners(owner_ids)

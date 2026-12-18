@@ -40,3 +40,7 @@ class AccountService(ABC):
 
     @abstractmethod
     def apply_delta(self, account_id: int, delta: Decimal) -> AccountResponse: ...
+
+    @abstractmethod
+    def get_visible_account_ids(self, current_user: UserResponse) -> list[int] | None:
+        """None means 'all accounts' (admin)."""
