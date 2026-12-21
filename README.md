@@ -1,1 +1,147 @@
-# FineCore
+# Digital Banking Management System (DBMS)
+
+REST API for FinBank Solutions: centralized management of clients, managers,
+accounts and transactions, with consistent balances and a full history.
+
+**Stack:** Python 3.12, FastAPI, Pydantic 2, SQLAlchemy 2, PostgreSQL, Alembic, uv.
+
+## Architecture
+
+Modular monolith, one folder per feature, lightweight layering:
+
+```
+Router -> Service (abstract contract + implementation) -> Repository -> Database
+```
+
+```
+src/app/
+  core/           config, database, logging, exceptions, handlers, pagination
+  users/          users and roles
+  assignments/    client <-> manager assignments
+  accounts/       checking / savings accounts and limit rules
+  transactions/   deposits, withdrawals, transfers, history
+```
+
+Each module contains `models.py`, `schemas.py`, `mapper.py`, `repository.py`,
+`service.py` (abstract contract), `service_impl.py`, `exceptions.py`,
+`dependencies.py` and `router.py`. Modules communicate through services only,
+never through repositories.
+
+## Prerequisites
+
+- Python 3.12+
+- [uv](https://docs.astral.sh/uv/)
+- PostgreSQL 16 (or Docker)
+
+## Installation
+
+```bash
+git clone <repository-url>
+cd FinCore
+uv sync
+```
+
+## Configuration
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` if needed:
+
+```env
+APP_NAME=DBMS
+APP_ENV=development
+DEBUG=true
+DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/dbms
+LOG_LEVEL=INFO
+```
+
+### Database with Docker
+
+```bash
+docker run --name dbms-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=dbms \
+  -p 127.0.0.1:5432:5432 -d postgres:16
+```
+
+The password in `DATABASE_URL` (`.env`) must match `POSTGRES_PASSWORD` used here.
+
+## Database migrations (Alembic)
+
+```bash
+uv run alembic upgrade head                              # apply all migrations
+uv run alembic current                                   # show current revision
+uv run alembic history                                   # list revisions
+uv run alembic revision --autogenerate -m "message"      # create a migration
+uv run alembic downgrade -1                              # undo the last migration
+```
+
+The migrations create the tables, seed the three roles and create a default
+administrator (`admin@finbank.com`, id `1`).
+
+## Run
+
+```bash
+uv run uvicorn app.main:app --reload
+```
+
+- Swagger UI: http://localhost:8000/docs
+- Health check: http://localhost:8000/health
+
+## Authentication (simplified)
+
+The caller is identified by the `X-User-Id` header. In Swagger, click **Authorize**
+and enter a user id (`1` is the seeded admin). This is intentionally simple and
+**not secure**. It is isolated in `get_current_user`, so JWT can replace it later
+without touching the rest of the code.
+
+## Main endpoints
+
+| Area | Endpoints | Who |
+|---|---|---|
+| Users | `POST/GET /users`, `GET/PATCH /users/{id}`, `POST /users/{id}/block\|unblock`, `GET /users/me` | Admin (`/me`: anyone) |
+| Assignments | `PUT /assignments/{client_id}`, `GET /assignments`, `GET /assignments/{client_id}` | Admin |
+| My clients | `GET /managers/me/clients`, `GET/PATCH /managers/me/clients/{id}` | Manager |
+| Accounts | `POST /accounts`, `POST /accounts/{id}/block\|unblock` | Manager |
+| Accounts | `GET /accounts`, `GET /accounts/{id}` | Client (own), Manager (assigned), Admin (all) |
+| Transactions | `POST /transactions/deposits\|withdrawals\|transfers` | Client |
+| Transactions | `GET /transactions`, `GET /transactions/{id}` | Client, Manager, Admin (scoped) |
+
+All list endpoints share one pagination format (`page`, `size` in the query;
+`items`, `total`, `page`, `size`, `pages` in the response) and support search,
+filters and sorting.
+
+## Business rules
+
+- Checking account: withdrawal max 2,000 MAD per operation, 5,000 MAD per day.
+- Savings account: withdrawal max 500 MAD per operation, 1,000 MAD per day.
+- Only withdrawals count toward the daily limit. The "day" is the UTC day.
+- No overdraft. Amounts are strictly positive. `Decimal` is used for all money.
+- A client has at most one checking and one savings account.
+- A client has exactly one manager (reassignment replaces it).
+- Transfers are allowed only between two active, distinct accounts of the same client.
+- Blocked users and blocked accounts cannot operate. History is preserved.
+- Transactions cannot be modified or deleted.
+- Financial operations are atomic: account rows are locked (`SELECT ... FOR UPDATE`),
+  there is a single commit on success and a full rollback on any failure.
+
+## Error format
+
+All errors share the same shape:
+
+```json
+{
+  "error": {
+    "code": "INSUFFICIENT_FUNDS",
+    "message": "Insufficient balance for this operation."
+  }
+}
+```
+
+Validation errors (`VALIDATION_ERROR`, HTTP 422) also include a `details` list with
+the faulty fields. Technical errors are logged server-side and return a generic
+message without internal details.
+
+## Class diagram
+
+![Class diagram](docs/class_diagram.png)
