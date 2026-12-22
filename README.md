@@ -110,6 +110,16 @@ The first account is `admin@finbank.com`, with the `ADMIN_PASSWORD` set in `.env
 when the migrations run. The admin sets a password when creating each user.
 Blocked users cannot log in, call protected routes or refresh their token.
 
+## Tests
+
+```bash
+uv run pytest
+```
+
+Unit tests (mocks) are in `tests/unit`, integration tests (`TestClient`, SQLite in
+memory) in `tests/integration`. PostgreSQL is not needed. The command also prints
+the coverage and writes the HTML report to `htmlcov/index.html`.
+
 ## Main endpoints
 
 | Area | Endpoints | Who |
