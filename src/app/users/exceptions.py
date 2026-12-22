@@ -1,15 +1,9 @@
 from app.core.exceptions import (
     ConflictException,
-    DBMSException,
     ForbiddenException,
     NotFoundException,
+    UnauthorizedException,
 )
-
-
-class UnauthenticatedException(DBMSException):
-    status_code = 401
-    error_code = "UNAUTHENTICATED"
-    message = "Authentication required."
 
 
 class InsufficientPermissionsException(ForbiddenException):

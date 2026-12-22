@@ -2,6 +2,7 @@ import logging
 from typing import Literal
 
 from app.core.pagination import Page, PaginationParams
+from app.core.security import hash_password, verify_password
 from app.users.exceptions import (
     EmailAlreadyExistsException,
     RoleNotFoundException,
@@ -39,10 +40,19 @@ class UserServiceImpl(UserService):
             last_name=data.last_name,
             email=email,
             role=role,
+            password_hash=hash_password(data.password),
         )
         self._repo.add(user)
         self._repo.commit()
         logger.info("User created: id=%s role=%s", user.id, role.name.value)
+        return to_response(user)
+
+    def authenticate(self, email: str, password: str) -> UserResponse | None:
+        user = self._repo.get_by_email(email.lower())
+        if user is None or user.password_hash is None:
+            return None
+        if not verify_password(password, user.password_hash):
+            return None
         return to_response(user)
 
     def get_user(self, user_id: int) -> UserResponse:

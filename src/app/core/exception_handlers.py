@@ -32,7 +32,10 @@ def register_exception_handlers(app: FastAPI) -> None:
             request.url.path,
             exc.message,
         )
-        return _error_response(exc.status_code, exc.error_code, exc.message)
+        response = _error_response(exc.status_code, exc.error_code, exc.message)
+        if exc.status_code == 401:
+            response.headers["WWW-Authenticate"] = "Bearer"
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request: Request, exc: RequestValidationError):

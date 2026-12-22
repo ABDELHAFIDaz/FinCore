@@ -36,6 +36,7 @@ class User(Base):
     status: Mapped[UserStatus] = mapped_column(
         Enum(UserStatus, native_enum=False, length=20), default=UserStatus.ACTIVE
     )
+    password_hash: Mapped[str | None] = mapped_column(String(255))
     role_id: Mapped[int] = mapped_column(ForeignKey("roles.id"))
 
     role: Mapped[Role] = relationship(lazy="joined")

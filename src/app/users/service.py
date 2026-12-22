@@ -11,6 +11,10 @@ class UserService(ABC):
     def create_user(self, data: UserCreate) -> UserResponse: ...
 
     @abstractmethod
+    def authenticate(self, email: str, password: str) -> UserResponse | None:
+        """Return the user if the email and password match, else None."""
+
+    @abstractmethod
     def get_user(self, user_id: int) -> UserResponse: ...
 
     @abstractmethod

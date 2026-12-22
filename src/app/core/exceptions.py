@@ -32,3 +32,24 @@ class ForbiddenException(DBMSException):
     status_code = 403
     error_code = "FORBIDDEN"
     message = "Action not allowed."
+
+
+class UnauthorizedException(DBMSException):
+    status_code = 401
+    error_code = "UNAUTHENTICATED"
+    message = "Authentication required."
+
+
+class InvalidTokenException(UnauthorizedException):
+    error_code = "INVALID_TOKEN"
+    message = "Invalid token."
+
+
+class ExpiredTokenException(UnauthorizedException):
+    error_code = "TOKEN_EXPIRED"
+    message = "Token has expired."
+
+
+class InvalidTokenTypeException(UnauthorizedException):
+    error_code = "INVALID_TOKEN_TYPE"
+    message = "Wrong token type."

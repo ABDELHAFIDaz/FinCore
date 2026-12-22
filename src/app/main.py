@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from app.core.config import get_settings
 from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import setup_logging
+from app.auth.router import router as auth_router
 from app.users.router import router as users_router
 from app.assignments.router import manager_router, router as assignments_router
 from app.accounts.router import router as accounts_router
@@ -18,6 +19,7 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
+app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(assignments_router)
 app.include_router(manager_router)

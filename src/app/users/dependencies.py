@@ -1,11 +1,12 @@
 from fastapi import Depends
-from fastapi.security import APIKeyHeader
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.exceptions import UnauthorizedException
+from app.core.security import TokenType, decode_token
 from app.users.exceptions import (
     InsufficientPermissionsException,
-    UnauthenticatedException,
     UserBlockedException,
     UserNotFoundException,
 )
@@ -15,7 +16,7 @@ from app.users.schemas import UserResponse
 from app.users.service import UserService
 from app.users.service_impl import UserServiceImpl
 
-user_id_header = APIKeyHeader(name="X-User-Id", auto_error=False)
+bearer = HTTPBearer(auto_error=False)
 
 
 def get_user_repository(db: Session = Depends(get_db)) -> UserRepository:
@@ -29,15 +30,16 @@ def get_user_service(
 
 
 def get_current_user(
-    x_user_id: str | None = Depends(user_id_header),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
     service: UserService = Depends(get_user_service),
 ) -> UserResponse:
-    if x_user_id is None:
-        raise UnauthenticatedException("Missing X-User-Id header.")
+    if credentials is None:
+        raise UnauthorizedException("Missing access token.")
+    user_id = decode_token(credentials.credentials, TokenType.ACCESS)
     try:
-        user = service.get_user(int(x_user_id))
-    except (ValueError, UserNotFoundException):
-        raise UnauthenticatedException("Unknown user.")
+        user = service.get_user(user_id)
+    except UserNotFoundException:
+        raise UnauthorizedException("Unknown user.")
     if user.status == UserStatus.BLOCKED:
         raise UserBlockedException()
     return user

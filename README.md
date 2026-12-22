@@ -15,7 +15,8 @@ Router -> Service (abstract contract + implementation) -> Repository -> Database
 
 ```
 src/app/
-  core/           config, database, logging, exceptions, handlers, pagination
+  core/           config, database, logging, exceptions, handlers, pagination, security
+  auth/           login and token refresh (no table of its own)
   users/          users and roles
   assignments/    client <-> manager assignments
   accounts/       checking / savings accounts and limit rules
@@ -55,6 +56,15 @@ APP_ENV=development
 DEBUG=true
 DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/dbms
 LOG_LEVEL=INFO
+
+# JWT (generate a key: python -c "import secrets; print(secrets.token_hex(32))")
+JWT_SECRET_KEY=change-me-with-a-random-key-of-at-least-32-characters
+JWT_ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=15
+REFRESH_TOKEN_EXPIRE_DAYS=7
+
+# Password given to admin@finbank.com by the migration
+ADMIN_PASSWORD=change-me-now
 ```
 
 ### Database with Docker
@@ -88,12 +98,17 @@ uv run uvicorn app.main:app --reload
 - Swagger UI: http://localhost:8000/docs
 - Health check: http://localhost:8000/health
 
-## Authentication (simplified)
+## Authentication
 
-The caller is identified by the `X-User-Id` header. In Swagger, click **Authorize**
-and enter a user id (`1` is the seeded admin). This is intentionally simple and
-**not secure**. It is isolated in `get_current_user`, so JWT can replace it later
-without touching the rest of the code.
+The API uses stateless JWT authentication. Passwords are hashed with bcrypt.
+
+1. `POST /auth/login` with `email` and `password` returns an access token and a refresh token.
+2. In Swagger, click **Authorize** and paste the access token.
+3. When it expires, send the refresh token to `POST /auth/refresh`.
+
+The first account is `admin@finbank.com`, with the `ADMIN_PASSWORD` set in `.env`
+when the migrations run. The admin sets a password when creating each user.
+Blocked users cannot log in, call protected routes or refresh their token.
 
 ## Main endpoints
 
