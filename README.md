@@ -110,6 +110,21 @@ The first account is `admin@finbank.com`, with the `ADMIN_PASSWORD` set in `.env
 when the migrations run. The admin sets a password when creating each user.
 Blocked users cannot log in, call protected routes or refresh their token.
 
+## Banking assistant
+
+`POST /assistant/ask` (any logged-in user) sends a banking question to the Gemini API.
+Create a key in Google AI Studio and put it in `.env`:
+
+```env
+# Banking assistant (LLM)
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.1-flash-lite
+LLM_TEMPERATURE=0.3
+LLM_TOP_P=0.9
+LLM_MAX_OUTPUT_TOKENS=1024
+LLM_TIMEOUT_SECONDS=30
+```
+
 ## Tests
 
 ```bash

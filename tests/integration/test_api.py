@@ -174,3 +174,9 @@ def test_transfer_and_history(client, bank):
 
     assert transfer.status_code == 201
     assert history.json()["total"] == 1
+
+
+def test_assistant_requires_login(client):
+    response = client.post("/assistant/ask", json={"question": "What is a loan?"})
+
+    assert response.status_code == 401
