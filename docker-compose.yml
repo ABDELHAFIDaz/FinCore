@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: dbms
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dbms"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - dbms_network
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      # Inside Docker the database host is the service name, not localhost
+      DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/dbms
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - dbms_network
+
+volumes:
+  postgres_data:
+
+networks:
+  dbms_network:

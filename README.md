@@ -125,6 +125,22 @@ LLM_MAX_OUTPUT_TOKENS=1024
 LLM_TIMEOUT_SECONDS=30
 ```
 
+## Run with Docker
+
+Create `.env` from `.env.example` (set `JWT_SECRET_KEY` and `ADMIN_PASSWORD`), then:
+
+```bash
+docker compose up --build
+```
+
+This starts PostgreSQL, waits until it is healthy, applies the migrations and serves
+the API on http://localhost:8000/docs. The data is kept in the `postgres_data` volume.
+
+```bash
+docker compose down      # stop, keep the data
+docker compose down -v   # stop and delete the data
+```
+
 ## Tests
 
 ```bash
